@@ -2189,7 +2189,7 @@
 
                 gridHtml += `
                     <div class="titles-earned-dog-card">
-                        <div class="titles-earned-dog-name">${escapeHtml(dog.callName)}${dog.handlerId ? ` <small style="color:#4a3f8a;font-size:0.78em;font-weight:700;">(${escapeHtml(dog.handlerId)})</small>` : ''}</div>
+                        <div class="titles-earned-dog-name">${escapeHtml(dog.callName)}${showHandlerIds && dog.handlerId ? ` <small style="color:#4a3f8a;font-size:0.78em;font-weight:700;">(${escapeHtml(dog.handlerId)})</small>` : ''}</div>
                         <div class="titles-earned-count">${escapeHtml(subtitleText)}</div>
                         ${listHtml}
                     </div>
@@ -2287,6 +2287,8 @@
                 return handlerA.localeCompare(handlerB) || a.localeCompare(b, undefined, {numeric:true});
             });
             const dogCount = dogRegistrations.length;
+            // Show the four-digit handler ID only when this Owner View includes multiple handlers.
+            const showHandlerIds = ownerIds.length > 1;
 
             let html = `
                 <div style="background: linear-gradient(45deg, #667eea, #764ba2); color: white; padding: 15px; border-radius: 8px; margin-bottom: 15px; text-align: center;">
@@ -2405,7 +2407,7 @@
                                        style="color: #4a3f8a; text-decoration: none; font-weight: bold; cursor: pointer; font-size: 15px;"
                                        onmouseover="this.style.textDecoration='underline'"
                                        onmouseout="this.style.textDecoration='none'">
-                                        ${escapeHtml(dog.callName)}
+                                        ${escapeHtml(dog.callName)}${showHandlerIds && dog.handlerId ? ` (${escapeHtml(dog.handlerId)})` : ''}
                                     </a>
                                     ${handlerInfo}
                                     ${noEntriesNote}
@@ -2525,7 +2527,7 @@
                 const dogSpans = dogsForLevel
                     .map(d => {
                         const numColor = d.hasTitle ? '#7b2fbe' : '#1a7a3f';
-                        return `<span class="dog-col-${d.dogIdx}">${escapeHtml(d.callName)}${d.handlerId ? ` <small style="color:#4a3f8a;font-size:0.78em;font-weight:700;">(${escapeHtml(d.handlerId)})</small>` : ''}\u00a0<span style="color:${numColor};font-weight:700;">(${d.qsNeeded})</span></span>`;
+                        return `<span class="dog-col-${d.dogIdx}">${escapeHtml(d.callName)}${showHandlerIds && d.handlerId ? ` <small style="color:#4a3f8a;font-size:0.78em;font-weight:700;">(${escapeHtml(d.handlerId)})</small>` : ''}\u00a0<span style="color:${numColor};font-weight:700;">(${d.qsNeeded})</span></span>`;
                     })
                     .join('\u2002');
 
