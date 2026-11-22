@@ -57,9 +57,35 @@
       $('updateApp').hidden=false;
       showPanel();
       $('updateApp').onclick=()=>{
+        $('updateApp').disabled=true;
+        say('Activating the updated Tracker. Please wait…');
         navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});
         registration.waiting.postMessage({type:'SKIP_WAITING'});
       };
+    }
+  }
+  function waitForInstall(worker) {
+    if(!worker || worker.state==='installed' || worker.state==='activated') return Promise.resolve();
+    if(worker.state==='redundant') return Promise.reject(new Error('The application update did not install. Your current version is still available.'));
+    return new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(new Error('The application download is taking too long. Your current version remains available.')),180000);
+      worker.addEventListener('statechange',()=>{
+        if(worker.state==='installed' || worker.state==='activated') {clearTimeout(timer);resolve();}
+        else if(worker.state==='redundant') {clearTimeout(timer);reject(new Error('The application update could not be installed. Your current version remains available.'));}
+      });
+    });
+  }
+  async function checkApplicationUpdate() {
+    if(!registration || !navigator.onLine) return;
+    say('Checking for application updates…');
+    await registration.update();
+    const installing=registration.installing;
+    if(installing) await waitForInstall(installing);
+    offerUpdate();
+    if(registration.waiting) {
+      say('The new Tracker application files are downloaded and ready. Choose Update app to activate them. Your saved records are preserved.');
+    } else if(lastState?.ready) {
+      say('Application is up to date. Reference data is checked too. Ready for offline use.');
     }
   }
   window.addEventListener('beforeinstallprompt',event=>{
@@ -76,7 +102,8 @@
     $('reloadTracker').onclick=()=>location.reload();
     $('checkUpdates').onclick=async()=>{
       await synchronize(true);
-      if(registration){await registration.update().catch(()=>{});offerUpdate();}
+      try { await checkApplicationUpdate(); }
+      catch(error) { say('Reference-data check finished, but the application update check failed: '+error.message);showPanel(); }
     };
     if(!('serviceWorker' in navigator) || !window.isSecureContext || location.protocol==='file:') {
       say('Install and offline features are available from the HTTPS beta website. This local file still runs as the regular tracker.');
