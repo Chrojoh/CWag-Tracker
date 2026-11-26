@@ -1179,8 +1179,9 @@
                 })
                 .then(fileContent => {
                     const workbook = XLSX.read(new Uint8Array(fileContent), {
-                        cellStyles: true,
-                        cellFormulas: true,
+                        sheets: [0],
+                        cellText: false,
+                        cellFormula: false,
                         cellDates: true
                     });
 
@@ -1260,8 +1261,9 @@
                 })
                 .then(fileContent => {
                     const workbook = XLSX.read(new Uint8Array(fileContent), {
-                        cellStyles: true,
-                        cellFormulas: true,
+                        sheets: [0],
+                        cellText: false,
+                        cellFormula: false,
                         cellDates: true
                     });
 
@@ -2158,6 +2160,7 @@
             const panel = document.getElementById('titlesEarnedPanel');
             if (!panel) return;
 
+            const showHandlerIds = new Set(currentOwnerId.split(',').map(id => id.trim()).filter(Boolean)).size > 1;
             const visibleDogs = dogsData.filter(dog => ownerViewDogVisibility[dog.dogIdx] !== false);
 
             if (visibleDogs.length === 0) {
@@ -2788,7 +2791,9 @@ async function showRegistrationCard() {
         }
 
         function processExcelData(data) {
-            const workbook = XLSX.read(data, {type: 'array', cellDates: true});
+            const sheetNames = XLSX.read(data, {type: 'array', bookSheets: true}).SheetNames;
+            const sheetName = sheetNames.includes('Data') ? 'Data' : sheetNames[0];
+            const workbook = XLSX.read(data, {type: 'array', sheets: [sheetName], cellDates: true, cellText: false, cellFormula: false});
 
             const dataSheet = workbook.Sheets['Data'] || workbook.Sheets[workbook.SheetNames[0]];
             const jsonData = XLSX.utils.sheet_to_json(dataSheet, {header: 1, dateNF: 'yyyy-mm-dd'});
@@ -2827,18 +2832,13 @@ async function showRegistrationCard() {
                 return;
             }
 
-            const validDates = trialingData
-                .map(record => record.date)
-                .filter(date => date instanceof Date && !isNaN(date))
-                .sort((a, b) => b - a);
-
-            if (validDates.length > 0) {
-                const mostRecentDate = validDates[0];
-                document.getElementById('lastUpdated').textContent =
-                    `Last updated: ${mostRecentDate.toLocaleDateString()}`;
-            } else {
-                document.getElementById('lastUpdated').textContent = 'Last updated: Unknown';
+            let mostRecentDate = null;
+            for (const record of trialingData) {
+                const date = record.date;
+                if (date instanceof Date && !isNaN(date) && (!mostRecentDate || date > mostRecentDate)) mostRecentDate = date;
             }
+            document.getElementById('lastUpdated').textContent = mostRecentDate
+                ? 'Last updated: ' + mostRecentDate.toLocaleDateString() : 'Last updated: Unknown';
         }
 
         document.addEventListener('DOMContentLoaded', async function() {

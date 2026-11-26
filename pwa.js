@@ -110,7 +110,9 @@
       $('checkUpdates').disabled=true;resolve();return;
     }
     try {
-      registration=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
+      // A cached launch must not wait for the network to answer a worker-update check.
+      registration=await navigator.serviceWorker.getRegistration(new URL('./', document.baseURI));
+      if (!registration?.active) registration=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
       say('Preparing the offline app and certificate files. Please keep this page open…');
       await Promise.race([
         navigator.serviceWorker.ready,
@@ -126,7 +128,16 @@
         const worker=registration.installing;
         worker?.addEventListener('statechange',()=>{if(worker.state==='installed')offerUpdate();});
       });
-      await synchronize();
+      const saved = await message('STATUS');
+      if (saved.state?.ready) {
+        describe(saved.state);
+        resolve();
+        // Load the current snapshot immediately, then offer new data for an explicit reload.
+        if (navigator.onLine) setTimeout(async () => {
+          await synchronize(true);
+          registration.update().then(offerUpdate).catch(()=>{});
+        }, 0);
+      } else await synchronize();
       // Storage persistence is best effort; availability depends on browser policy.
       navigator.storage?.persist?.().catch(()=>{});
     } catch(error) {say('Offline setup could not finish: '+error.message);}
